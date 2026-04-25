@@ -1,0 +1,9 @@
+🔐 PRIVATE LOCK SYSTEM
+
+This project was built to keep data safe and private.
+All encryption happens inside the browser.
+No data is sent to any server.
+No logs, no tracking, 100% secure.
+
+Created by: Phyline
+Contributor: [none]
