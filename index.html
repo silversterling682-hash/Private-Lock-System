@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🔐 SECURE FILE VAULT</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Consolas', monospace;
+        }
+        body {
+            background-color: #050505;
+            color: #00ff9d;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* === SIDEBAR STYLE === */
+        .sidebar {
+            width: 280px;
+            background-color: #0a0a0a;
+            border-right: 2px solid #00ff9d;
+            box-shadow: 0 0 20px rgba(0,255,157,0.3);
+            padding: 20px 10px;
+            overflow-y: auto;
+        }
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #fff;
+            text-shadow: 0 0 10px #00ff9d;
+        }
+        .file-item {
+            background: #111;
+            border: 1px solid #00ff9d;
+            padding: 15px;
+            margin: 10px 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .file-item:hover {
+            background: #00ff9d;
+            color: #000;
+            box-shadow: 0 0 15px #00ff9d;
+        }
+
+        /* === MAIN CONTENT AREA === */
+        .main-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            border: 2px solid #00ff9d;
+            padding: 25px;
+            box-shadow: 0 0 25px rgba(0,255,157,0.2);
+            border-radius: 12px;
+            background: #0a0a0a;
+        }
+        h1 {
+            text-shadow: 0 0 10px #00ff9d;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .privacy-badge {
+            background: #111;
+            border: 1px solid #ff4444;
+            color: #ff4444;
+            padding: 10px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        input[type="password"] {
+            background: #000;
+            color: #ffff00;
+            border: 2px solid #ffff00;
+            padding: 12px;
+            width: 100%;
+            font-size: 16px;
+            border-radius: 5px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: #111;
+            color: #00ff9d;
+            border: 2px solid #00ff9d;
+            padding: 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            resize: none;
+            margin: 10px 0;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        button {
+            background: #000;
+            color: #00ff9d;
+            border: 2px solid #00ff9d;
+            padding: 12px 30px;
+            font-size: 16px;
+            margin: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 8px;
+        }
+        button:hover {
+            background: #00ff9d;
+            color: #000;
+            box-shadow: 0 0 15px #00ff9d;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            border: 2px dashed #00ff9d;
+            min-height: 80px;
+            font-size: 15px;
+            text-align: left;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            background: rgba(0,255,157,0.05);
+        }
+        .warning {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #aaa;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- === LEFT SIDEBAR: FILE LIST === -->
+    <div class="sidebar">
+        <h2>📁 DOCUMENTS</h2>
+        <div class="file-item" onclick="selectFile('Personal Notes')">📝 Personal Notes</div>
+        <div class="file-item" onclick="selectFile('Bank Details')">🏦 Bank Details</div>
+        <div class="file-item" onclick="selectFile('Password List')">🔑 Password List</div>
+        <div class="file-item" onclick="selectFile('Secret Messages')">💌 Secret Messages</div>
+        <div class="file-item" onclick="selectFile('Business Data')">💼 Business Data</div>
+    </div>
+
+    <!-- === RIGHT SIDE: MAIN WORK AREA === -->
+    <div class="main-area">
+        <div class="container">
+            <h1>🔐 SECURE FILE VAULT</h1>
+
+            <div class="privacy-badge">
+                🛡️ 100% LOCAL • NO DATA SENT • PRIVATE & SECURE
+            </div>
+
+            <div id="fileStatus">
+                <h3>📂 SELECT A FILE FROM THE LEFT MENU</h3>
+            </div>
+
+            <div id="workArea" style="display:none;">
+                <label>🔒 ENTER PASSWORD FOR: <span id="fileName" style="color:yellow;"></span></label>
+                <input type="password" id="password" placeholder="Type password here...">
+
+                <textarea id="inputText" placeholder="Your content will appear here..."></textarea>
+
+                <button onclick="decryptText()">🔓 OPEN FILE</button>
+                <button onclick="encryptText()">💾 SAVE & LOCK</button>
+                <button onclick="clearAll()">🧹 CLEAR</button>
+            </div>
+
+            <h3>📄 RESULT:</h3>
+            <div id="result">Waiting...</div>
+
+            <p class="warning">
+                ⚠️ WARNING: You must remember your password! No recovery possible.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = "";
+        let storedData = {}; // This saves data temporarily in memory
+
+        // WHEN YOU CLICK A FILE IN SIDEBAR
+        function selectFile(name) {
+            currentFile = name;
+            document.getElementById('fileName').innerText = name;
+            document.getElementById('fileStatus').innerHTML = `<h3>🔓 OPENING: ${name}</h3>`;
+            document.getElementById('workArea').style.display = "block";
+            document.getElementById('result').innerText = `✅ Selected: ${name}. Please enter password to view.`;
+            
+            // If we have saved data for this file, load it
+            if(storedData[name]) {
+                document.getElementById('inputText').value = storedData[name].encrypted || "";
+            } else {
+                document.getElementById('inputText').value = "";
+            }
+        }
+
+        // SAVE & LOCK FUNCTION
+        function encryptText() {
+            const text = document.getElementById('inputText').value;
+            const pass = document.getElementById('password').value;
+
+            // FIX: Check if password is empty
+            if(!pass) {
+                document.getElementById('result').innerText = "❌ PLEASE ENTER A PASSWORD FIRST!";
+                return;
+            }
+            if(!text) {
+                document.getElementById('result').innerText = "❌ CANNOT LOCK EMPTY CONTENT!";
+                return;
+            }
+
+            const encrypted = CryptoJS.AES.encrypt(text, pass).toString();
+            
+            // Save this encrypted data to our virtual storage
+            storedData[currentFile] = { encrypted: encrypted };
+            
+            document.getElementById('result').innerText = "✅ FILE LOCKED AND SAVED!";
+            document.getElementById('inputText').value = encrypted;
+        }
+
+        // OPEN FUNCTION
+        function decryptText() {
+            const text = document.getElementById('inputText').value;
+            const pass = document.getElementById('password').value;
+
+            // FIX: Check if password is empty
+            if(!pass) {
+                document.getElementById('result').innerText = "❌ PLEASE ENTER PASSWORD!";
+                return;
+            }
+            if(!text) {
+                document.getElementById('result').innerText = "❌ NO DATA TO DECRYPT!";
+                return;
+            }
+
+            try {
+                const decrypted = CryptoJS.AES.decrypt(text, pass).toString(CryptoJS.enc.Utf8);
+                
+                if(!decrypted) {
+                    document.getElementById('result').innerText = "❌ WRONG PASSWORD!";
+                } else {
+                    document.getElementById('inputText').value = decrypted;
+                    document.getElementById('result').innerText = "✅ FILE UNLOCKED SUCCESSFULLY!";
+                }
+            } catch(err) {
+                document.getElementById('result').innerText = "❌ ACCESS DENIED! WRONG PASSWORD OR DATA.";
+            }
+        }
+
+        // CLEAR FUNCTION
+        function clearAll() {
+            document.getElementById('inputText').value = "";
+            document.getElementById('result').innerText = "🧹 SCREEN CLEARED.";
+        }
+    </script>
+</body>
+</html>
